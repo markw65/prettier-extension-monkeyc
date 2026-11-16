@@ -2,6 +2,12 @@
 
 All notable changes to the "prettier-extension-monkeyc" extension will be documented in this file.
 
+#### v2.0.137
+
+- Update to [@markw65/monkeyc-optimizer@1.2.8](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#128)
+  - Add `:force_dce` anotation which will cause a method to be removed as long as there are no direct calls to it.
+  - Fix a bug involving recursive typedefs that could cause a stack overflow and prevent the optimizer/analyzer from completing.
+
 #### v2.0.136
 
 - Update to [@markw65/monkeyc-optimizer@1.2.4](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#124)
