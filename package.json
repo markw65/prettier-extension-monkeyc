@@ -1116,23 +1116,22 @@
     "pretest": "npm run lint"
   },
   "overrides": {
-    "serialize-javascript": "^7.0.2",
-    "diff": "^8.0.3"
+    "mocha": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.1"
+    }
   },
   "devDependencies": {
+    "@markw65/project-utils": "^1.0.0",
     "@types/glob": "^8.0.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "^25.0.3",
     "@types/vscode": "^1.65.0",
-    "@typescript-eslint/eslint-plugin": "^5.45.0",
-    "@typescript-eslint/parser": "^5.45.0",
     "@vscode/test-electron": "^3.1.0",
-    "esbuild": "^0.25.8",
-    "eslint": "^8.9.0",
     "fast-glob": "^3.2.12",
-    "glob": "^8.0.3",
-    "mocha": "^11.7.6",
-    "node-html-parser": "^6.1.12",
+    "glob": "^14.0.6",
+    "mocha": "^12.0.3",
+    "node-html-parser": "^9.0.7",
     "typescript": "^5.9.3"
   },
   "extensionDependencies": [
@@ -1153,6 +1152,6 @@
     "isPreReleaseVersion": false
   },
   "allowScripts": {
-    "esbuild@0.25.8": true
+    "esbuild@0.28.2": true
   }
 }

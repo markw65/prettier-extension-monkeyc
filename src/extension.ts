@@ -44,7 +44,7 @@ export async function activate(context: vscode.ExtensionContext) {
   const workspaceOrNull = async () => {
     try {
       return currentWorkspace();
-    } catch (ex) {
+    } catch {
       const ws = await vscode.window.showWorkspaceFolderPick({
         placeHolder: "Select a MonkeyC Project",
       });

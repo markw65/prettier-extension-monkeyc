@@ -72,7 +72,7 @@ export class CustomBuildTaskTerminal implements vscode.Pseudoterminal {
         if (next === curDir) break;
         curDir = next;
       }
-    } catch (ex) {
+    } catch {
       /* */
     }
     return null;
@@ -96,7 +96,10 @@ export class CustomBuildTaskTerminal implements vscode.Pseudoterminal {
         delete require.cache[require.resolve(optimizerPath)];
         delete require.cache[require.resolve(targetPath)];
         return Promise.resolve()
-          .then(() => require(targetPath))
+          .then(() => {
+            // eslint-disable-next-line @typescript-eslint/no-require-imports
+            return require(targetPath);
+          })
           .then((module) => {
             if (!module[name]) return def;
             return fs

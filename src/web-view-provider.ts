@@ -235,7 +235,7 @@ function configureWebview(webview: vscode.Webview, url: string) {
         try {
           //const uri = vscode.Uri.parse(targetUrl);
           await vscode.commands.executeCommand("simpleBrowser.show", targetUrl);
-        } catch (error) {
+        } catch {
           vscode.window.showErrorMessage(`Failed to open URL: ${targetUrl}`);
         }
         return;
