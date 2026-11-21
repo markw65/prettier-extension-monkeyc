@@ -7,4 +7,5 @@ bin/
 *.vsix
 /.vscode-test/
 /dist/
-/vscode-server/
+/vscode-server/*
+!/vscode-server/vscode-server.yaml

@@ -1,0 +1,15 @@
+services:
+  vscode-server:
+    image: ahmadnassri/vscode-server:latest
+    container_name: vscode-server
+    hostname: vscode
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./server-data:/root/.vscode/server-data
+      - ./user-data:/root/.vscode/user-data
+      - ./cli-data:/root/.vscode/cli-data
+      - ./extensions:/root/.vscode/extensions
+      - ./garmin:/root/.Garmin
+      - ./projects:/root/projects
+    restart: unless-stopped
