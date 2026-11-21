@@ -1,8 +1,7 @@
 {
   "compilerOptions": {
-    "baseUrl": ".",
-    "module": "node16",
-    "moduleResolution": "node16",
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "target": "ES2020",
     "checkJs": true /* Typecheck .js files. */,
     "lib": ["es2022"],
@@ -14,7 +13,8 @@
     "strict": true,
     "useUnknownInCatchVariables": true,
     "noEmit": true,
-    "emitDeclarationOnly": false
+    "emitDeclarationOnly": false,
+    "types": ["node", "mocha"]
   },
   "include": ["src", "test/suite/**/*.test.ts"],
   "exclude": ["node_modules", "build"]
