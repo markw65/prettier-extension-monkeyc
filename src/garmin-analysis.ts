@@ -16,7 +16,7 @@ export const enum GarminAnalysis {
 
 function killLanguageServerProcesses() {
   const platform = process.platform;
-  let command = "";
+  let command: string;
 
   if (platform === "darwin" || platform === "linux") {
     // macOS & Linux: Use pkill with the -f flag to scan full command arguments

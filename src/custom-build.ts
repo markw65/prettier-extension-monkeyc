@@ -97,7 +97,6 @@ export class CustomBuildTaskTerminal implements vscode.Pseudoterminal {
         delete require.cache[require.resolve(targetPath)];
         return Promise.resolve()
           .then(() => {
-            // eslint-disable-next-line @typescript-eslint/no-require-imports
             return require(targetPath);
           })
           .then((module) => {

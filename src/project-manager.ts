@@ -1014,7 +1014,7 @@ function analysisForProject(
   useLastGood = false
 ): Promise<AnalysisInfo> {
   return project.getAnalysis().then((analysisIn) => {
-    let analysis: Analysis | null = null;
+    let analysis: Analysis;
     let isLastGood = false;
     try {
       if (!analysisIn) {

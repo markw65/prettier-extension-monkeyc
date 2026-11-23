@@ -1122,7 +1122,7 @@
     }
   },
   "devDependencies": {
-    "@markw65/project-utils": "^1.0.0",
+    "@markw65/project-utils": "^1.0.1",
     "@types/glob": "^8.0.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "^25.0.3",

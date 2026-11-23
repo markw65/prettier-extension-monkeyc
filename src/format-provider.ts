@@ -19,7 +19,6 @@ async function formatCode(
     const pmc =
       __dirname + "/../../node_modules/@markw65/prettier-plugin-monkeyc";
 
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const plugin = require(pmc);
 
     if (!options.plugins.includes(plugin)) {
