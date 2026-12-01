@@ -1,18 +1,58 @@
 import {
+  LookupDefinition,
+  mctree,
+  StateNodeDecl,
+} from "@markw65/monkeyc-optimizer";
+import {
   declKey,
   getSuperClasses,
   hasProperty,
   isStateNode,
   lookupWithType,
-  visitReferences,
   visitorNode,
+  visitReferences,
 } from "@markw65/monkeyc-optimizer/api.js";
 import * as vscode from "vscode";
 import {
   filterLocations,
   findDefinition,
+  findRelatedClassItems,
   normalize,
 } from "./project-manager.js";
+
+function isToyboxItem(result: StateNodeDecl) {
+  if (
+    result.type === "ModuleDeclaration"
+      ? Array.from(result.nodes.keys()).some(
+          (node) => node.loc?.source === "api.mir"
+        )
+      : (isStateNode(result) ? result.node : result)?.loc?.source === "api.mir"
+  ) {
+    return true;
+  }
+
+  if (!isStateNode(result)) return false;
+  const name = result.name;
+  const top = result.stack?.at(-1);
+  if (!top || !name) return false;
+  const { sn } = top;
+  if (sn.type === "ClassDeclaration") {
+    const superClass = sn.superClass;
+    if (!superClass) return false;
+    if (superClass === true) {
+      throw new Error(
+        `Can't rename member ${result.name} of class ${sn.name} with unknown superclass`
+      );
+    }
+    return superClass.some((c) => {
+      return (
+        hasProperty(c.decls, result.name) &&
+        c.decls[result.name].some(isToyboxItem)
+      );
+    });
+  }
+  return false;
+}
 
 export class MonkeyCRenameRefProvider
   implements vscode.RenameProvider, vscode.ReferenceProvider
@@ -25,54 +65,42 @@ export class MonkeyCRenameRefProvider
       Promise.all(
         results.map(({ node, results, analysis }) => {
           if (node && results) {
-            if (
-              !results.every(({ parent, results }) => {
-                if (
-                  results.some((result) =>
-                    result.type === "ModuleDeclaration"
-                      ? Array.from(result.nodes.keys()).some(
-                          (node) => node.loc?.source === "api.mir"
-                        )
-                      : (isStateNode(result) ? result.node : result)?.loc
-                          ?.source === "api.mir"
-                  )
-                ) {
-                  return false;
-                }
-                // - Anything other than a var/const, func or enum value can be
-                //   renamed wherever its declared.
-                // - an identifier defined in a block (a local) or function
-                //   (a parameter) can always be renamed.
-                // - an identifier defined in a module can be renamed unless
-                //   the program uses its symbol in unknown ways.
-                return (
-                  !results.some(
-                    (r) =>
-                      r.type === "VariableDeclarator" ||
-                      r.type === "EnumStringMember" ||
-                      r.type === "FunctionDeclaration"
-                  ) ||
-                  (parent &&
-                    (parent.type === "BlockStatement" ||
-                      parent.type === "FunctionDeclaration")) ||
-                  ((!parent ||
-                    parent.type === "ModuleDeclaration" ||
-                    parent.type === "Program") &&
-                    !hasProperty(analysis.state.exposed, node.name))
-                );
-              })
-            ) {
-              return Promise.reject(new Error(`Unable to rename ${node.name}`));
-            }
             if (node.name === "$") {
-              return Promise.reject(
-                new Error(`Can't rename the global module`)
-              );
+              throw new Error(`Can't rename the global module`);
             }
+            const unsafe = !results.every(({ parent, results }) => {
+              if (results.some(isToyboxItem)) {
+                throw new Error(`Cannot rename Toybox entity '${node.name}'`);
+              }
+              // - Anything other than a var/const, func or enum value can be
+              //   renamed wherever its declared.
+              // - an identifier defined in a block (a local) or function
+              //   (a parameter) can always be renamed.
+              // - an identifier defined in a module can be renamed unless
+              //   the program uses its symbol in unknown ways.
+              return (
+                !results.some(
+                  (r) =>
+                    r.type === "VariableDeclarator" ||
+                    r.type === "EnumStringMember" ||
+                    r.type === "FunctionDeclaration"
+                ) ||
+                (parent &&
+                  (parent.type === "BlockStatement" ||
+                    parent.type === "FunctionDeclaration")) ||
+                ((!parent ||
+                  parent.type === "ModuleDeclaration" ||
+                  parent.type === "Program") &&
+                  !hasProperty(analysis.state.exposed, node.name))
+              );
+            });
+
+            results = findRelatedClassItems(results, analysis, true);
             return {
               id: node,
               results,
               analysis,
+              unsafe,
             };
           }
           return Promise.reject(new Error("No renamable symbol found"));
@@ -89,17 +117,12 @@ export class MonkeyCRenameRefProvider
     return this.getRenameInfo(document, position)
       .then((results) =>
         results.filter(({ id }, i, arr) => {
-          if (!i) return true;
-          const prev = arr[i - 1].id;
-          if (prev.name !== id.name) return true;
-          return false;
+          return arr[i - 1]?.id?.name !== id.name;
         })
       )
       .then((results) => {
         if (results.length !== 1) {
-          return Promise.reject(
-            new Error("Inconsistent rename info across different projects")
-          );
+          throw new Error("Inconsistent rename info across different projects");
         }
         const [{ id }] = results;
         return new vscode.Range(
@@ -119,8 +142,10 @@ export class MonkeyCRenameRefProvider
   ): vscode.ProviderResult<vscode.WorkspaceEdit> {
     return this.getRenameInfo(document, position)
       .then(async (renames) => {
+        let needsConfirmation = false;
         const locations: vscode.Location[] = [];
-        for (const { id, results, analysis } of renames) {
+        for (const { id, results, analysis, unsafe } of renames) {
+          unsafe && (needsConfirmation = true);
           const asts = results.every(
             ({ parent }) =>
               parent &&
@@ -132,38 +157,72 @@ export class MonkeyCRenameRefProvider
                 .map(({ ast }) => ast)
                 .concat(analysis.state.rezAst ? [analysis.state.rezAst] : []);
           if (asts.every((ast) => ast != null)) {
-            for (const ast of asts) {
-              await visitReferences(
-                analysis.state,
-                ast!,
-                id.name,
-                results,
-                (node) => {
-                  const n = visitorNode(node);
-                  const loc = n.loc!;
-                  locations.push(
-                    new vscode.Location(
-                      vscode.Uri.file(loc.source!),
-                      new vscode.Range(
-                        loc.start.line - 1,
-                        loc.start.column - 1,
-                        loc.end.line - 1,
-                        loc.end.column - 1
-                      )
-                    )
-                  );
-                  return undefined;
+            const newResults = new Map<
+              ReturnType<typeof declKey>,
+              StateNodeDecl
+            >();
+            const append = (defs: LookupDefinition[]) => {
+              for (const def of defs) {
+                for (const d of def.results) {
+                  const key = declKey(d);
+                  if (!newResults.has(key)) newResults.set(key, d);
+                }
+              }
+            };
+            append(results);
+            const nodeSet = new Set<mctree.Node>();
+            let size = 0;
+            while (true) {
+              const newSize = newResults.size;
+              if (size === newSize) break;
+              size = newSize;
+              const defsToFind = [
+                {
+                  parent: results[0].parent,
+                  results: Array.from(newResults.values()),
                 },
-                true,
-                null,
-                analysis.typeMap
-              );
+              ];
+
+              for (const ast of asts) {
+                await visitReferences(
+                  analysis.state,
+                  ast!,
+                  id.name,
+                  defsToFind,
+                  (node, defs) => {
+                    append(defs);
+                    const n = visitorNode(node);
+                    nodeSet.add(n);
+                    return undefined;
+                  },
+                  true,
+                  null,
+                  analysis.typeMap
+                );
+              }
             }
+            nodeSet.forEach((n) => {
+              const loc = n.loc!;
+              locations.push(
+                new vscode.Location(
+                  vscode.Uri.file(loc.source!),
+                  new vscode.Range(
+                    loc.start.line - 1,
+                    loc.start.column - 1,
+                    loc.end.line - 1,
+                    loc.end.column - 1
+                  )
+                )
+              );
+            });
           }
         }
         const edits = new vscode.WorkspaceEdit();
+        const meta = needsConfirmation
+          ? { needsConfirmation, label: "Needs Verification" }
+          : undefined;
         filterLocations(locations).forEach((loc) =>
-          edits.replace(loc.uri, loc.range, newName)
+          edits.replace(loc.uri, loc.range, newName, meta)
         );
         return edits;
       })

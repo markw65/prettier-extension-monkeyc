@@ -37,11 +37,11 @@ suite("Extension Test Suite", function () {
     pos: vscode.Position,
     name: string
   ) => {
-    const refs = await vscode.commands.executeCommand(
+    const refs = (await vscode.commands.executeCommand(
       "vscode.executeReferenceProvider",
       uri,
       pos
-    );
+    )) as vscode.Location[];
     assert(Array.isArray(refs), `Expected an array of references to ${name}`);
     return refs;
   };
@@ -51,12 +51,12 @@ suite("Extension Test Suite", function () {
     pos: vscode.Position,
     name: string
   ) => {
-    const defs = await vscode.commands.executeCommand(
+    const defs = (await vscode.commands.executeCommand(
       "vscode.executeDefinitionProvider",
       uri,
       pos
-    );
-    assert(Array.isArray(defs), `Expected an array of references to ${name}`);
+    )) as vscode.Location[];
+    assert(Array.isArray(defs), `Expected an array of definitions for ${name}`);
     return defs;
   };
 
@@ -237,10 +237,10 @@ suite("Extension Test Suite", function () {
   test("Test Refs and Renames - modules", function () {
     const testsSource = path.resolve(project1Dir, "Project1Source.mc");
     return (serializer = serialize()
-      .then(() => checkSymbolRefs(testsSource, ["MyModule"], "Module", 2, 2))
+      .then(() => checkSymbolRefs(testsSource, ["MyModule"], "Module", 3, 2))
       .then((symbol) => doRename(symbol, "SomeOtherModule"))
       .then(() =>
-        checkSymbolRefs(testsSource, ["SomeOtherModule"], "Module", 2, 2)
+        checkSymbolRefs(testsSource, ["SomeOtherModule"], "Module", 3, 2)
       )
       .finally(() => revertAll()));
   });
@@ -265,7 +265,9 @@ suite("Extension Test Suite", function () {
       .then((onShow) => doRename(onShow, "onShowRenamed"))
       .then(
         () => {
-          throw new Error("Rename should not succeed!");
+          throw new Error(
+            "Rename of inherited Toybox method should not succeed!"
+          );
         },
         () => {
           // This is supposed to fail, so just ignore the
@@ -402,25 +404,31 @@ suite("Extension Test Suite", function () {
       ));
   });
 
-  test("Test References and inheritance", function () {
+  test("Test Refs and Renames - inheritance", function () {
     const testsSource = path.resolve(project1Dir, "Project1Inheritance.mc");
     return (serializer = serialize()
       .then(() =>
         checkSymbolRefs(testsSource, ["MyModule", "Base", "f1"], "Method", 1, 1)
       )
       .then(() => {
+        return checkSymbolRefs(testsSource, ["Derived", "f2"], "Method", 4, 1);
+      })
+      .then(() =>
+        checkSymbolRefs(testsSource, ["MyModule", "Base", "f2"], "Method", 4, 1)
+      )
+      .then(() => {
         // When we lookup references to Base.f2, via the definition, we should only
-        // find 2, because one of the calls to f2 must go to Derived.f2...
+        // find 4, because the call from use_f2 must go to Derived.f2...
         return checkSymbolRefsEx(
           testsSource,
           ["MyModule", "Base", "f2"],
           "Method",
-          3,
+          4,
           1
         );
       })
-      .then(({ refs }) =>
-        Promise.all([
+      .then(async ({ symbol, refs }) => {
+        const result = await Promise.all([
           vscode.commands.executeCommand(
             "vscode.executeReferenceProvider",
             refs[0].uri,
@@ -441,15 +449,23 @@ suite("Extension Test Suite", function () {
             refs[1].uri,
             refs[1].range.start
           ),
-        ])
-      )
+        ]);
+        await doRename(symbol, "g2")
+          .then(() =>
+            checkSymbolRefs(testsSource, ["Derived", "g2"], "Method", 4, 1)
+          )
+          .then(() =>
+            checkSymbolRefs(testsSource, ["Unrelated", "f2"], "Method", 1, 1)
+          );
+        return result;
+      })
       .then(([refs, defs, refsBase, defsBase]) => {
         // ...but when we lookup references to f2, via a call in a Base method,
-        // we should find 3, because that reference could call either Base.f2 or
+        // we should find 5, because that reference could call either Base.f2 or
         // Derived.f2
         assert(
-          Array.isArray(refs) && refs.length === 4,
-          `Expected an array of 4 references to 'f2' as called from Base`
+          Array.isArray(refs) && refs.length === 5,
+          `Expected an array of 5 references to 'f2' as called from Base`
         );
         // Similarly looking up a call to f2() in Base should find two possible defs
         assert(
@@ -458,8 +474,8 @@ suite("Extension Test Suite", function () {
         );
 
         assert(
-          Array.isArray(refsBase) && refsBase.length === 3,
-          `Expected an array of 3 references to 'Base.f2' as called from Base`
+          Array.isArray(refsBase) && refsBase.length === 4,
+          `Expected an array of 4 references to 'Base.f2' as called from Base`
         );
         // Similarly looking up a call to f2() in Base should find two possible defs
         assert(
@@ -467,8 +483,46 @@ suite("Extension Test Suite", function () {
           `Expected an array of 1 definitions for 'Base.f2' as called from Base`
         );
       })
-      .then(() => {
-        return checkSymbolRefs(testsSource, ["Derived", "f2"], "Method", 3, 1);
+      .then(async () => {
+        const base = await findSymbol(
+          testsSource,
+          ["MyModule", "Base"],
+          "Class"
+        );
+        const checkOne = (symbol: VSSymbol, name: string) =>
+          checkRefsEx(
+            symbol.location!.uri,
+            new vscode.Position(
+              symbol.selectionRange.start.line,
+              symbol.selectionRange.start.character
+            ),
+            name,
+            1,
+            1
+          );
+        const f3s = base?.children.filter((x) => x.name === "f3");
+        assert(Array.isArray(f3s) && f3s.length === 2);
+        await doRename(f3s[0], "f4");
+        const { refs: ref1 } = await checkOne(f3s[0], "f4");
+        const { refs: ref2 } = await checkOne(f3s[1], "f4");
+        assert(
+          ref1.length === 1 &&
+            ref2.length === 1 &&
+            ref1[0].range.isEqual(ref2[0].range)
+        );
+        await checkRefsEx(
+          ref1[0].uri,
+          new vscode.Position(
+            ref1[0].range.start.line,
+            ref1[0].range.start.character
+          ),
+          "f4",
+          1,
+          2
+        );
+        await doRename(f3s[1], "f5");
+        await checkOne(f3s[0], "f5");
+        await checkOne(f3s[1], "f5");
       })
       .then(() => {
         return checkSymbolRefs(
@@ -478,7 +532,7 @@ suite("Extension Test Suite", function () {
           1,
           1
         );
-      }));
+      })).finally(() => revertAll());
   });
 
   test("Test Refs in resources", function () {

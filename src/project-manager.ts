@@ -439,7 +439,7 @@ export class Project implements vscode.Disposable {
     if (!this.jungleResult) {
       throw new Error("Missing jungleResult");
     }
-    const { targets, resources, buildDependencies, xml /*, annotations */ } =
+    const { targets, resources, buildDependencies, xml, devices } =
       this.jungleResult;
     this.buildRuleDependencies = buildDependencies;
     this.resources = resources;
@@ -447,7 +447,7 @@ export class Project implements vscode.Disposable {
       this.lastGoodAnalysis = null;
       return Promise.resolve();
     }
-    return getProjectAnalysis(targets, oldAnalysis, xml, this.options)
+    return getProjectAnalysis(targets, oldAnalysis, xml, this.options, devices)
       .then((analysis) => {
         this.currentAnalysis = analysis;
         this.diagnosticCollection.clear();
@@ -1041,7 +1041,7 @@ function analysisForProject(
       throw new Error(
         hasProperty(project.buildRuleDependencies, fileName)
           ? "Symbols can only be looked up in the project's monkeyc files"
-          : "Document ${document.uri.fsPath} not found in project"
+          : `Document ${fileName} not found in project`
       );
     }
     return { analysis, ast, fileName, isLastGood, project };
@@ -1086,6 +1086,73 @@ export function filterLocations(locations: vscode.Location[]) {
     );
 }
 
+export function findRelatedClassItems(
+  results: LookupDefinition[],
+  analysis: Analysis,
+  includeSuperClasses = false
+) {
+  const newResults = new Map<StateNode | null, Set<StateNodeDecl>>();
+  const klassMap = new Map<ClassStateNode, Set<ClassStateNode>>();
+  const getSubClasses = (cls: ClassStateNode) => {
+    const subClasses = klassMap.get(cls) ?? new Set<ClassStateNode>();
+    if (subClasses.size) return subClasses;
+    klassMap.set(cls, subClasses);
+    subClasses.add(cls);
+    analysis.state.allClasses.forEach(
+      (c) => getSuperClasses(c)?.has(cls) && subClasses.add(c)
+    );
+    return subClasses;
+  };
+  results.forEach((lookupDefn) => {
+    lookupDefn.results.forEach((sn) => {
+      if (sn.type === "FunctionDeclaration") {
+        const name = sn.name;
+        const owner = sn.stack?.at(-1);
+        if (name && owner?.sn.type === "ClassDeclaration") {
+          const findExtra = (sc: ClassStateNode) => {
+            let decls = sc.decls?.[name];
+            if (!decls?.length) return;
+            const productMask = sn.productMask;
+            if (productMask != null) {
+              decls = decls.filter((d) => {
+                return (
+                  d.type !== "FunctionDeclaration" ||
+                  d.productMask == null ||
+                  (d.productMask & productMask) !== 0n
+                );
+              });
+            }
+            const r = newResults.get(sc);
+            if (r) {
+              decls.forEach((d) => r.add(d));
+            } else {
+              newResults.set(sc, new Set(decls));
+            }
+          };
+          const subClasses = getSubClasses(owner.sn);
+          subClasses.forEach(findExtra);
+          if (includeSuperClasses) {
+            getSuperClasses(owner.sn)?.forEach(
+              (c) => c.type === "ClassDeclaration" && findExtra(c)
+            );
+          }
+          return;
+        }
+      }
+      const r = newResults.get(lookupDefn.parent);
+      if (r) {
+        r.add(sn);
+      } else {
+        newResults.set(lookupDefn.parent, new Set([sn]));
+      }
+    });
+  });
+  return Array.from(newResults).map(([parent, results]) => ({
+    parent,
+    results: Array.from(results),
+  }));
+}
+
 function findDefinitionForProjects(
   filePath: string,
   position: vscode.Position,
@@ -1112,54 +1179,10 @@ function findDefinitionForProjects(
         if (node.type !== "Identifier") {
           throw new Error(`Unexpected node type '${node.type}'`);
         }
-        let results = result.results;
-        if (!result.singleDef) {
-          const newResults = new Map<StateNode | null, Set<StateNodeDecl>>();
-          const klassMap = new Map<ClassStateNode, Set<ClassStateNode>>();
-          const getSubClasses = (cls: ClassStateNode) => {
-            const subClasses = klassMap.get(cls) ?? new Set<ClassStateNode>();
-            if (subClasses.size) return subClasses;
-            klassMap.set(cls, subClasses);
-            subClasses.add(cls);
-            analysis.state.allClasses.forEach(
-              (c) => getSuperClasses(c)?.has(cls) && subClasses.add(c)
-            );
-            return subClasses;
-          };
-          results.forEach((lookupDefn) => {
-            lookupDefn.results.forEach((sn) => {
-              if (isStateNode(sn)) {
-                const name = sn.name;
-                const owner = sn.stack?.at(-1);
-                if (name && owner?.sn.type === "ClassDeclaration") {
-                  const subClasses = getSubClasses(owner.sn);
-                  subClasses.forEach((sc) => {
-                    const decls = sc.decls?.[name];
-                    if (decls?.length) {
-                      const r = newResults.get(sc);
-                      if (r) {
-                        decls.forEach((d) => r.add(d));
-                      } else {
-                        newResults.set(sc, new Set(decls));
-                      }
-                    }
-                  });
-                  return;
-                }
-              }
-              const r = newResults.get(lookupDefn.parent);
-              if (r) {
-                r.add(sn);
-              } else {
-                newResults.set(lookupDefn.parent, new Set([sn]));
-              }
-            });
-          });
-          results = Array.from(newResults).map(([parent, results]) => ({
-            parent,
-            results: Array.from(results),
-          }));
-        }
+        const results = result.singleDef
+          ? result.results
+          : findRelatedClassItems(result.results, analysis);
+
         return {
           node,
           results,

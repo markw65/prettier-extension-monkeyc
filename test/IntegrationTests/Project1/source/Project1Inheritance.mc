@@ -13,6 +13,10 @@ module MyModule {
         function f1() as Void {}
 
         function f2() as Void {}
+        (:debug)
+        function f3() as Void {}
+        (:release)
+        function f3() as Void {}
     }
 
     function getBase() as Base {
@@ -28,7 +32,20 @@ class Derived extends MyModule.Base {
 
     function use_f2() as Void {
         f2();
+        f3();
     }
 
     function f2() as Void {}
+}
+
+class Unrelated {
+    function f2() as Void {}
+}
+
+function unrelatedF2(x as Unrelated) as Void {
+    x.f2();
+}
+
+function relatedF2(x as MyModule.Base) as Void {
+    x.f2();
 }
