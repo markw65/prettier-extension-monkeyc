@@ -2,6 +2,15 @@
 
 All notable changes to the "prettier-extension-monkeyc" extension will be documented in this file.
 
+#### v2.0.138
+
+- Update to [@markw65/monkeyc-optimizer@1.2.9](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#129)
+  - Fix a bug handling `catch (ex instanceof Foo)` where the type of ex would still be unknown in the catch block
+  - Fix a typo that could result in suboptimal type propagation in rare edge cases
+  - Make the analyzer aware of device specific declarations
+- Make rename, definition and reference providers aware of device specific declarations
+- Rather than refusing to rename class members (because it might not be 100% accurate), allow it, but always present the list of proposed changes.
+
 #### v2.0.137
 
 - Update to [@markw65/monkeyc-optimizer@1.2.8](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#128)
