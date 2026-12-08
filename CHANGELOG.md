@@ -2,6 +2,11 @@
 
 All notable changes to the "prettier-extension-monkeyc" extension will be documented in this file.
 
+#### v2.0.139
+
+- Update to [@markw65/monkeyc-optimizer@1.2.10](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1210)
+  - Fix device specific declarations for enums
+
 #### v2.0.138
 
 - Update to [@markw65/monkeyc-optimizer@1.2.9](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#129)
