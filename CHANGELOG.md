@@ -2,6 +2,13 @@
 
 All notable changes to the "prettier-extension-monkeyc" extension will be documented in this file.
 
+#### v2.0.140
+
+- Update to [@markw65/monkeyc-optimizer@1.2.11](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1211)
+  - Fix yet more device specific analysis issues.
+  - Be more permissive about the types of literal Arrays and Dictionaries.
+  - Fix a bug that resulted in safe renames either being refused, or prompting for each change.
+
 #### v2.0.139
 
 - Update to [@markw65/monkeyc-optimizer@1.2.10](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1210)
