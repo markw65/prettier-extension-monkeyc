@@ -21,7 +21,7 @@ import {
 } from "@markw65/monkeyc-optimizer";
 import {
   createDocumentationMap,
-  getSuperClasses,
+  getClassListFromMask,
   hasProperty,
   isStateNode,
   lookupWithType,
@@ -1092,17 +1092,6 @@ export function findRelatedClassItems(
   includeSuperClasses = false
 ) {
   const newResults = new Map<StateNode | null, Set<StateNodeDecl>>();
-  const klassMap = new Map<ClassStateNode, Set<ClassStateNode>>();
-  const getSubClasses = (cls: ClassStateNode) => {
-    const subClasses = klassMap.get(cls) ?? new Set<ClassStateNode>();
-    if (subClasses.size) return subClasses;
-    klassMap.set(cls, subClasses);
-    subClasses.add(cls);
-    analysis.state.allClasses.forEach(
-      (c) => getSuperClasses(c)?.has(cls) && subClasses.add(c)
-    );
-    return subClasses;
-  };
   results.forEach((lookupDefn) => {
     lookupDefn.results.forEach((sn) => {
       if (sn.type === "FunctionDeclaration") {
@@ -1129,13 +1118,23 @@ export function findRelatedClassItems(
               newResults.set(sc, new Set(decls));
             }
           };
-          const subClasses = getSubClasses(owner.sn);
-          subClasses.forEach(findExtra);
+
+          const otherClasses = [
+            owner.sn,
+            ...getClassListFromMask(
+              analysis.state,
+              owner.sn.descendantClassMask
+            ),
+          ];
           if (includeSuperClasses) {
-            getSuperClasses(owner.sn)?.forEach(
-              (c) => c.type === "ClassDeclaration" && findExtra(c)
+            otherClasses.push(
+              ...getClassListFromMask(
+                analysis.state,
+                owner.sn.ancestorClassMask
+              )
             );
           }
+          otherClasses.forEach(findExtra);
           return;
         }
       }

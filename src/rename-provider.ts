@@ -5,7 +5,7 @@ import {
 } from "@markw65/monkeyc-optimizer";
 import {
   declKey,
-  getSuperClasses,
+  getClassListFromMask,
   hasProperty,
   isStateNode,
   lookupWithType,
@@ -265,7 +265,10 @@ export class MonkeyCRenameRefProvider
                     owner?.sn.type === "ClassDeclaration" &&
                     owner.sn.superClass
                   ) {
-                    getSuperClasses(owner.sn)?.forEach((klass) =>
+                    getClassListFromMask(
+                      analysis.state,
+                      owner.sn.ancestorClassMask
+                    ).forEach((klass) =>
                       klass.decls?.[name]?.forEach((d) =>
                         superSet.add(declKey(d))
                       )
