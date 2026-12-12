@@ -1119,6 +1119,11 @@
     "mocha": {
       "glob": "^14.0.6",
       "minimatch": "^11.0.1"
+    },
+    "node-html-parser": {
+      "css-select": {
+        "css-what": "^8.1.0"
+      }
     }
   },
   "devDependencies": {
@@ -1131,7 +1136,7 @@
     "fast-glob": "^3.2.12",
     "glob": "^14.0.6",
     "mocha": "^12.0.3",
-    "node-html-parser": "^9.0.7",
+    "node-html-parser": "^9.0.18",
     "typescript": "^6.0.3"
   },
   "extensionDependencies": [
