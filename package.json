@@ -7,7 +7,7 @@
   "icon": "icons/PMC.png",
   "version": "2.0.140",
   "engines": {
-    "vscode": "^1.65.0"
+    "vscode": "^1.101.0"
   },
   "dependencies": {
     "@markw65/monkeyc-optimizer": "^1.2.12",

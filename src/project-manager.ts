@@ -21,7 +21,7 @@ import {
 } from "@markw65/monkeyc-optimizer";
 import {
   createDocumentationMap,
-  getClassListFromMask,
+  generateClassListFromMask,
   hasProperty,
   isStateNode,
   lookupWithType,
@@ -1121,14 +1121,14 @@ export function findRelatedClassItems(
 
           const otherClasses = [
             owner.sn,
-            ...getClassListFromMask(
+            ...generateClassListFromMask(
               analysis.state,
               owner.sn.descendantClassMask
             ),
           ];
           if (includeSuperClasses) {
             otherClasses.push(
-              ...getClassListFromMask(
+              ...generateClassListFromMask(
                 analysis.state,
                 owner.sn.ancestorClassMask
               )
