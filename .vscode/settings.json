@@ -28,5 +28,8 @@
     "typechecker",
     "uncompilable",
     "uniquify"
-  ]
+  ],
+  "files.exclude": {
+    "vscode-server/**": true
+  }
 }

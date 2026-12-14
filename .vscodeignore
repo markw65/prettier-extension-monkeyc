@@ -4,6 +4,7 @@ vscode-server/**
 test/**
 src/**
 build/test/**
+build/tsconfig.tsbuildinfo
 bin/**
 icons/*.xcf
 .gitignore
@@ -19,4 +20,5 @@ vsc-extension-quickstart.md
 monkeyc-projects.code-workspace
 out*
 esbuild.mjs
+eslint.config.mjs
 # node_modules/prettier
