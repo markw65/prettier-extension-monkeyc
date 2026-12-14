@@ -1416,12 +1416,17 @@ export function processDiagnostics(
       const diagnostic = new vscode.Diagnostic(
         range,
         `${diag.message}`,
-        diag.type === "ERROR"
-          ? vscode.DiagnosticSeverity.Error
-          : diag.type === "WARNING"
-            ? vscode.DiagnosticSeverity.Warning
-            : vscode.DiagnosticSeverity.Information
+        diag.type === "UNNECESSARY"
+          ? vscode.DiagnosticSeverity.Hint
+          : diag.type === "ERROR"
+            ? vscode.DiagnosticSeverity.Error
+            : diag.type === "WARNING"
+              ? vscode.DiagnosticSeverity.Warning
+              : vscode.DiagnosticSeverity.Information
       );
+      if (diag.type === "UNNECESSARY") {
+        diagnostic.tags = [vscode.DiagnosticTag.Unnecessary];
+      }
       diagnostic.source = `[pmc-${tag}]`;
       if (diag.extra) {
         diagnostic.code = {

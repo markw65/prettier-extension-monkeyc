@@ -145,7 +145,7 @@ export class CustomBuildTaskTerminal implements vscode.Pseudoterminal {
         message = "Unknown error";
       if (
         (match = line.match(
-          /^(ERROR|WARNING|INFO)[:>]\s+\w+:\s+(.*):(\d+)(?:,(\d+))?:\s+(.*)$/
+          /^(ERROR|WARNING|INFO|UNNECESSARY)[:>]\s+\w+:\s+(.*):(\d+)(?:,(\d+))?:\s+(.*)$/
         ))
       ) {
         type = match[1];
@@ -153,7 +153,9 @@ export class CustomBuildTaskTerminal implements vscode.Pseudoterminal {
         lnum = match[3];
         char = match[4];
         message = match[5];
-      } else if ((match = line.match(/^(ERROR|WARNING|INFO):\s+(.*)$/))) {
+      } else if (
+        (match = line.match(/^(ERROR|WARNING|INFO|UNNECESSARY):\s+(.*)$/))
+      ) {
         type = match[1];
         message = match[2];
       }
@@ -163,6 +165,8 @@ export class CustomBuildTaskTerminal implements vscode.Pseudoterminal {
         line = `\x1b[33m${line}\x1b[0m`;
       } else if (type === "INFO") {
         line = `\x1b[34m${line}\x1b[0m`;
+      } else if (type === "UNNECESSARY") {
+        return;
       }
       this.writeEmitter.fire(`${line}\r\n`);
       if (!type || skip_diagnostics) return;
