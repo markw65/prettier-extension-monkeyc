@@ -2,7 +2,13 @@
 
 All notable changes to the "prettier-extension-monkeyc" extension will be documented in this file.
 
-#### v2.0.140
+#### v2.0.142
+
+- Update to [@markw65/monkeyc-optimizer@1.2.13](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1213)
+  - Fix a race condition in analysis that could cause some diagnostics to go missing. Did not
+    affect optimization (or diagnostics from optimization).
+
+#### v2.0.141
 
 - Update to [@markw65/monkeyc-optimizer@1.2.12](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1212)
   - Don't report errors in functions that aren't included in the build.
