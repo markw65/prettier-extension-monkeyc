@@ -4,6 +4,18 @@ All notable changes to the "prettier-extension-monkeyc" extension will be docume
 
 #### v2.0.140
 
+- Update to [@markw65/monkeyc-optimizer@1.2.12](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1212)
+  - Don't report errors in functions that aren't included in the build.
+  - Include the reason when inline functions aren't removed from the program
+  - Better function call analysis
+  - Make analysis iterate to convergence
+  - Fix a bug in mayBeCalled that could cause same-named functions to not be removed
+  - Take account of function overrides when removing unused functions
+  - Issue diagnostics for functions that are excluded by the build rules
+- Translate the optimizer's excluded function diagnostics into vscode's "unnecessary" hints, so the code is grayed out.
+
+#### v2.0.140
+
 - Update to [@markw65/monkeyc-optimizer@1.2.11](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1211)
   - Fix yet more device specific analysis issues.
   - Be more permissive about the types of literal Arrays and Dictionaries.
