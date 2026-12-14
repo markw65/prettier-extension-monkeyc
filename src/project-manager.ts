@@ -450,7 +450,6 @@ export class Project implements vscode.Disposable {
     return getProjectAnalysis(targets, oldAnalysis, xml, this.options, devices)
       .then((analysis) => {
         this.currentAnalysis = analysis;
-        this.diagnosticCollection.clear();
         this.addExtraWatchers();
         const disableLiveAnalysis =
           vscode.workspace
@@ -458,20 +457,6 @@ export class Project implements vscode.Disposable {
             .get("disableLiveAnalysis") === true;
 
         this.checkJungleSourcePath();
-
-        disableLiveAnalysis ||
-          Object.entries(resources).forEach(
-            ([file, rez_or_err]) =>
-              rez_or_err instanceof Error &&
-              this.diagnosticFromError(rez_or_err, file)
-          );
-
-        disableLiveAnalysis ||
-          Object.entries(analysis.fnMap).forEach(([filepath, info]) => {
-            if (info.parserError) {
-              this.diagnosticFromError(info.parserError, filepath);
-            }
-          });
 
         if ("state" in analysis) {
           this.lastGoodAnalysis = analysis;
@@ -482,6 +467,22 @@ export class Project implements vscode.Disposable {
               this.diagnosticCollection,
               "analysis"
             );
+        } else {
+          this.diagnosticCollection.clear();
+        }
+
+        if (!disableLiveAnalysis) {
+          Object.entries(resources).forEach(
+            ([file, rez_or_err]) =>
+              rez_or_err instanceof Error &&
+              this.diagnosticFromError(rez_or_err, file)
+          );
+
+          Object.entries(analysis.fnMap).forEach(([filepath, info]) => {
+            if (info.parserError) {
+              this.diagnosticFromError(info.parserError, filepath);
+            }
+          });
         }
       })
       .catch((e) => {
@@ -1409,7 +1410,11 @@ export function processDiagnostics(
       loc.end.line - 1,
       loc.end.column - 1
     );
-  Object.entries(optimizerDiags).forEach(([file, diags]) => {
+
+  const existingUris = new Set(
+    Array.from(diagnosticCollection).map(([uri]) => uri.toString())
+  );
+  const diagsToSet = Object.entries(optimizerDiags).map(([file, diags]) => {
     const rel = workspace ? path.relative(workspace, file) : file;
     diags.forEach((diag) => {
       const range = rangeFromLoc(diag.loc);
@@ -1456,6 +1461,13 @@ export function processDiagnostics(
       callback && callback(diag, file);
     });
     const uri = vscode.Uri.file(file);
-    diagnosticCollection.set(uri, diagnostics[rel]);
+    existingUris.delete(uri.toString());
+    return [uri, diagnostics[rel]] as [vscode.Uri, vscode.Diagnostic[]];
   });
+  diagsToSet.push(
+    ...Array.from(existingUris).map(
+      (uri) => [vscode.Uri.parse(uri), []] as [vscode.Uri, vscode.Diagnostic[]]
+    )
+  );
+  diagnosticCollection.set(diagsToSet);
 }
