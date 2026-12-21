@@ -2,6 +2,19 @@
 
 All notable changes to the "prettier-extension-monkeyc" extension will be documented in this file.
 
+#### v2.0.143
+
+- Update to [@markw65/monkeyc-optimizer@1.2.14](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1214)
+  - Update to [@markw65/prettier-plugin-monkeyc@1.0.71](https://github.com/markw65/prettier-plugin-monkeyc/blob/main/CHANGELOG.md#1071)
+    - Tweaks to make estree-types.ts match the peggy output
+    - Fix some issues printing intermediate optimized code sent from @markw65/monkeyc-optimizer's debug traces
+    - expose estree-types directly via @markw65/prettier-plugin-monkeyc/mctree
+  - Make device specific analysis more precise
+  - Take account of api-versions for Toybox entries
+  - Implement proper has analysis, including type refinement and dead code identification
+- Atomically update the diagnosticCollection to avoid flicker when there's a lot of dead code.
+- Better handling of dead code regions.
+
 #### v2.0.142
 
 - Update to [@markw65/monkeyc-optimizer@1.2.13](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1213)
