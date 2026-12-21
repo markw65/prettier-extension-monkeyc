@@ -190,13 +190,16 @@ async function findHoverByRange(
     },
     true,
     (node) => {
-      if (skipToPosition(node, position, fileName)) {
-        if (node.type === "CallExpression") {
-          results.push({ node, decls: [] });
-        }
-        return true;
+      if (!skipToPosition(node, position, fileName)) {
+        return false;
       }
-      return false;
+      if (analysis.state.top().productMask === 0n) {
+        return false;
+      }
+      if (node.type === "CallExpression") {
+        results.push({ node, decls: [] });
+      }
+      return true;
     },
     analysis.typeMap,
     true

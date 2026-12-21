@@ -91,7 +91,10 @@ export class MonkeyCLinkProvider implements vscode.DocumentLinkProvider {
         },
         true,
         (node) => {
-          return !node.loc || !node.loc.source || node.loc.source === fileName;
+          if (node.loc && node.loc.source && node.loc.source !== fileName) {
+            return false;
+          }
+          return analysis.state.top().productMask !== 0n;
         },
         analysis.typeMap
       ).then(() => links);
