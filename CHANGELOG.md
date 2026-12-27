@@ -2,6 +2,20 @@
 
 All notable changes to the "prettier-extension-monkeyc" extension will be documented in this file.
 
+#### v2.0.145
+
+- Update to [@markw65/monkeyc-optimizer@1.2.16](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1216)
+  - Fix bug merging equiv sets - Fixes [#99](https://github.com/markw65/monkeyc-optimizer/issues/99)
+  - Fix signedness of ipush1 argument - Fixes [#98](https://github.com/markw65/monkeyc-optimizer/issues/98)
+  - Post build optimizer (various attempts to improve array initialization after Garmin banned the existing optimization on their store)
+    - Remove aputvs that write the value that's already stored
+    - Add removeDeadAllocs pass
+    - Add a deferPops pass to make more constants available via dup
+  - Fix a bug preventing links for Toybox enums in the vscode extension
+  - Fix a bug breaking analysis after removing a device from the manifest in the extension
+- Update to [@markw65/monkeyc-optimizer@1.2.17](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1217)
+  - Fix a bug where product masks could leak from one function to another, causing incorrect dead code diagnostics
+
 #### v2.0.144
 
 - Update to [@markw65/monkeyc-optimizer@1.2.15](https://github.com/markw65/monkeyc-optimizer/blob/main/CHANGELOG.md#1215)
